@@ -1,0 +1,95 @@
+executor: KubernetesExecutor
+
+images:
+  airflow:
+    repository: dataops/airflow
+    tag: "3.2.2"
+    pullPolicy: IfNotPresent
+
+postgresql:
+  enabled: true
+
+extraEnv: |
+  - name: AIRFLOW__CORE__DAGS_FOLDER
+    value: /lab/dags
+
+dagProcessor:
+  extraVolumes:
+    - name: lab-dags
+      persistentVolumeClaim:
+        claimName: lab-dags-pvc
+    - name: lab-data
+      persistentVolumeClaim:
+        claimName: lab-data
+  extraVolumeMounts:
+    - name: lab-dags
+      mountPath: /lab/dags
+    - name: lab-data
+      mountPath: /lab
+
+scheduler:
+  extraVolumes:
+    - name: lab-dags
+      persistentVolumeClaim:
+        claimName: lab-dags-pvc
+    - name: lab-data
+      persistentVolumeClaim:
+        claimName: lab-data
+  extraVolumeMounts:
+    - name: lab-dags
+      mountPath: /lab/dags
+    - name: lab-data
+      mountPath: /lab
+
+apiServer:
+  extraVolumes:
+    - name: lab-dags
+      persistentVolumeClaim:
+        claimName: lab-dags-pvc
+    - name: lab-data
+      persistentVolumeClaim:
+        claimName: lab-data
+  extraVolumeMounts:
+    - name: lab-dags
+      mountPath: /lab/dags
+    - name: lab-data
+      mountPath: /lab
+
+triggerer:
+  extraVolumes:
+    - name: lab-dags
+      persistentVolumeClaim:
+        claimName: lab-dags-pvc
+    - name: lab-data
+      persistentVolumeClaim:
+        claimName: lab-data
+  extraVolumeMounts:
+    - name: lab-dags
+      mountPath: /lab/dags
+    - name: lab-data
+      mountPath: /lab
+
+podTemplate: |
+  apiVersion: v1
+  kind: Pod
+  metadata:
+    name: placeholder-name
+  spec:
+    volumes:
+      - name: lab-dags
+        persistentVolumeClaim:
+          claimName: lab-dags-pvc
+      - name: lab-data
+        persistentVolumeClaim:
+          claimName: lab-data
+    containers:
+      - name: base
+        image: dataops/airflow:3.2.2
+        env:
+          - name: AIRFLOW__CORE__DAGS_FOLDER
+            value: /lab/dags
+        volumeMounts:
+          - name: lab-dags
+            mountPath: /lab/dags
+          - name: lab-data
+            mountPath: /lab

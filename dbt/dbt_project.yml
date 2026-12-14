@@ -1,0 +1,12 @@
+name: dataops_airflow
+version: "1.0.0"
+config-version: 2
+profile: dataops
+model-paths: ["models"]
+target-path: /lab/data/target
+log-path: /lab/data/logs
+packages-install-path: /lab/data/dbt_packages
+clean-targets: ["/lab/data/target"]
+models:
+  dataops_airflow:
+    +materialized: table

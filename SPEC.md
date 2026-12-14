@@ -1,6 +1,6 @@
 # SPEC — Lab 04: Airflow
 
-Status: **specification only**. No implementation yet.
+Status: **implemented** (see `README.md`).
 
 ## Goal
 

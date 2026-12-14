@@ -1,69 +1,66 @@
 # DataOps Lab 04 — Airflow
 
-[![Status](https://img.shields.io/badge/status-shell-lightgrey)](#)
+[![Status](https://img.shields.io/badge/status-implemented-brightgreen)](#)
 [![Part of dataops](https://img.shields.io/badge/part%20of-dataops-blue)](https://github.com/jonathangueedes/dataops)
 
-> **Status:** shell. This repository contains the structure and architecture only.
-> Part of the [dataops](https://github.com/jonathangueedes/dataops) platform.
+> **Status:** implemented. Part of the [dataops](https://github.com/jonathangueedes/dataops) platform.
 
 ## Goal
 
-Orchestrate the full local pipeline with Airflow: ingest, Spark, dbt, and a quality gate.
+Orchestrate a local DataOps pipeline with Airflow on minikube: ingest, transform, dbt, quality gate, publish, and backfill.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  SCHED["Airflow scheduler"] --> ING["Ingest"]
-  ING --> MINIO[("MinIO")]
-  SCHED --> SPARK["Spark on K8s"]
-  SPARK --> MINIO
-  SCHED --> DBT["dbt"]
-  DBT --> TRINO["Trino"]
-  DBT --> QG["Quality gate"]
-  QG -->|"fail"| ALERT["Alert / block downstream"]
-  QG -->|"pass"| PUB["Publish marts"]
-  SCHED --> LINEAGE["OpenLineage"]
-  SCHED --> METRICS["Prometheus / Grafana"]
+  SCHED[Airflow scheduler] --> ING[ingest_raw]
+  ING --> TR[spark_transform]
+  TR --> DBT[dbt_build]
+  DBT --> QG[quality_gate]
+  QG -->|fail| BLOCK[block downstream]
+  QG -->|pass| PUB[publish]
+  SCHED --> BACK[backfill create]
 ```
 
-## Scope
+## Quickstart
 
-- Airflow on minikube with KubernetesExecutor.
-- DAGs for ingestion, Spark, dbt, and quality checks.
-- Backfill, retries, SLA, and alerting.
-- OpenLineage integration.
-- Runbook for failed DAG triage.
-
-## Repository layout
-
-```text
-.
-├── dags/          # Airflow DAGs
-├── helm/          # Airflow Helm values
-├── tests/         # DAG and integration tests
-├── docs/          # runbooks and design notes
-├── Makefile
-├── .env.example
-└── README.md
+```bash
+minikube start --driver=docker
+make up     # install chart, migrate DB, copy DAG/scripts to PVCs, port-forward
+make test   # DAG registration, end-to-end run, 3-day backfill
+make down
 ```
 
-## Acceptance criteria
+## DAG
 
-- The DAG succeeds end to end.
-- A backfill produces the expected partitions.
-- A failed dbt test blocks downstream tasks.
-- Lineage is visible for the pipeline.
-- The runbook can be followed by someone new to the lab.
+`dataops_daily_pipeline` (daily, catchup):
 
-## Out of scope
+1. `ingest_raw` — writes synthetic CSV per logical date.
+2. `spark_transform` — converts CSV to Parquet with PyArrow (local stand-in for the Spark job).
+3. `dbt_build` — dbt models over Parquet using DuckDB.
+4. `quality_gate` — `dbt test --select unique_fct_orders`.
+5. `publish` — marker task.
 
-- Managed Airflow (MWAA).
-- Multi-team Airflow security and RBAC.
-- Production-scale scheduling.
+## Tests
+
+| Test | Expected result |
+|---|---|
+| DAG registration | `dataops_daily_pipeline` present |
+| End-to-end test | `airflow dags test ...` returns 0 |
+| Backfill | `airflow backfill create` for 3 dates returns 0 |
+| Quality gate | Duplicate `order_id` fails downstream |
+
+## Limitations
+
+- Airflow 3 uses `airflow backfill create`, not `airflow dags backfill`.
+- Data plane is DuckDB/Parquet on a PVC; orchestration of the Trino/Spark stack from labs 02/03
+  is deferred because pod-to-host traffic is blocked by the workstation firewall.
+- OpenLineage backend is not deployed; lineage evidence is limited to task logs.
+- No real credentials or customer data.
 
 ## Links
 
 - [Umbrella repository](https://github.com/jonathangueedes/dataops)
-- [Lab charter](https://github.com/jonathangueedes/dataops/blob/main/labs/04-airflow/README.md)
-- [Architecture](https://github.com/jonathangueedes/dataops/blob/main/docs/architecture.md)
+- [Implementation specification](SPEC.md)
+- [Runbook](docs/runbook.md)
+- [Versions](docs/versions.md)
