@@ -9,6 +9,8 @@ Before changing anything, read the umbrella context:
 3. <https://github.com/jonathangueedes/dataops/blob/main/docs/architecture.md>
 4. <https://github.com/jonathangueedes/dataops/blob/main/docs/roadmap.md>
 
+5. `SPEC.md` (implementation specification for this lab)
+
 ## Local scope
 
 Orchestrate the full local pipeline with Airflow: ingest, Spark, dbt, and a quality gate.
